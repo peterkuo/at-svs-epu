@@ -53,3 +53,11 @@
 
 - 尚待 GH 發布員單線建立 `peterkuo/at-svs-epu` 遠端倉、啟用 GitHub Pages 並投遞 `directory-queue`。
 - 未來摘除 `Beta` 轉正式版前：須依 `languages.md` 與 `PERSONA-QA.md` 評估補齊全 18 語系 UI 並執行 5 角色黑盒驗貨。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-27T17:42:12.413Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/at-svs-epu（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/at-svs-epu/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs at-svs-epu --sync --queue` 投遞至 `webApps` 待合批收錄。
