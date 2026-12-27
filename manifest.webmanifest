@@ -1,6 +1,6 @@
 {
-  "name": "at-svs-epu",
-  "short_name": "at-svs-epu",
+  "name": "AT EPU SVS & Nachzahlung",
+  "short_name": "AT SVS EPU",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,21 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A) AT region-locked UI supports de and en with safe fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['de', 'en']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text(?:-[a-z]+)?="([^"]+)"/g)) {
+      assert.ok(t[field], lang + ' missing ' + field);
+    }
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['de-AT']), 'de');
+  assert.equal(detectLanguage(['de-DE']), 'de');
+  assert.equal(detectLanguage(['de-CH']), 'de');
+  assert.equal(detectLanguage(['pl-PL', 'de-AT']), 'en');
+  assert.equal(detectLanguage(['zh-TW']), 'en');
+  assert.equal(detectLanguage([], 'de-AT'), 'de');
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +112,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -200,13 +203,10 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names (all 18 languages)', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.deepEqual(Object.keys(names).sort(), ['ar','bn','de','en','es','fr','hi','id','it','ja','ko','pt','ru','th','tr','vi','zh-CN','zh-TW']);
+  validateDirectoryNames(names, 'at-svs-epu');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{
@@ -369,4 +369,56 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
+});
+
+test('LAW_META, integer-cent SVS Nachzahlung math, €55k Kleinunternehmer & CSV formula safety', () => {
+  assert.equal(calc.LAW_META.region, 'AT');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.ok(calc.LAW_META.effectiveFrom && calc.LAW_META.reviewDue && calc.LAW_META.authority && calc.LAW_META.officialUrl);
+  assert.equal(calc.isReviewDueExpired(calc.LAW_META, new Date(Date.UTC(2026, 11, 28))), false);
+  assert.equal(calc.isReviewDueExpired(calc.LAW_META, new Date(Date.UTC(2027, 0, 2))), true);
+
+  // Sample: 2026 Year 3+, €48,000 revenue, €6,000 expenses -> €42,000 profit
+  const res3 = calc.calculateSvsAndKu(calc.defaultState());
+  assert.equal(res3.grossProfitCents, 4200000);
+  assert.equal(res3.pvCents + res3.kvCents + res3.sevoCents + res3.uvCents, res3.totalFinalSvsCents);
+  assert.equal(res3.pvCents, 777000);
+  assert.equal(res3.kvCents, 285600);
+  assert.equal(res3.sevoCents, 64260);
+  assert.equal(res3.uvCents, 15540);
+  assert.equal(res3.totalFinalSvsCents, 1142400);
+  assert.equal(res3.provisionalAnnualCents, 192972);
+  assert.equal(res3.nachzahlungCents, 949428);
+  assert.equal(res3.kuStatus, 'exempt');
+  assert.equal(res3.kuHeadroomCents, 700000);
+
+  // Founder Year 1-2: KV locked at MBG (€551.10 * 12 * 6.8% = 44970 cents)
+  const res12 = calc.calculateSvsAndKu({ ...calc.defaultState(), phase: 'year1_2' });
+  assert.equal(res12.kvCents, 44970);
+  assert.equal(res12.pvCents + res12.kvCents + res12.sevoCents + res12.uvCents, res12.totalFinalSvsCents);
+
+  // HBG cap in 2026 (€97,020) and ASVG Differenzvorschreibung
+  const resCap = calc.calculateSvsAndKu({ year: '2026', revenueCents: 15000000, expensesExSvsCents: 0, provisionalQuarterlyCents: 0 });
+  assert.equal(resCap.finalBaseCents, 9702000);
+  const resAsvg = calc.calculateSvsAndKu({ year: '2026', revenueCents: 8000000, expensesExSvsCents: 0, asvgAnnualGrossCents: 6000000, provisionalQuarterlyCents: 0 });
+  assert.equal(resAsvg.finalBaseCents, 3702000);
+
+  // Kleinunternehmer boundaries: €55,000 exact exempt, €55,000.01 tolerance, €60,500 tolerance, €60,500.01 taxable
+  assert.equal(calc.calculateSvsAndKu({ revenueCents: 5500000 }).kuStatus, 'exempt');
+  assert.equal(calc.calculateSvsAndKu({ revenueCents: 5500001 }).kuStatus, 'tolerance');
+  assert.equal(calc.calculateSvsAndKu({ revenueCents: 6050000 }).kuStatus, 'tolerance');
+  assert.equal(calc.calculateSvsAndKu({ revenueCents: 6050001 }).kuStatus, 'taxable');
+
+  // Kleingewerbe exception (§ 4 Abs. 1 Z 7 GSVG)
+  const kgOk = calc.calculateSvsAndKu({ revenueCents: 800000, expensesExSvsCents: 300000, kleingewerbeOptIn: true, provisionalQuarterlyCents: 0 });
+  assert.equal(kgOk.kleingewerbeApplied, true);
+  assert.equal(kgOk.totalFinalSvsCents, 15540);
+  const kgOver = calc.calculateSvsAndKu({ revenueCents: 2000000, expensesExSvsCents: 300000, kleingewerbeOptIn: true, provisionalQuarterlyCents: 0 });
+  assert.equal(kgOver.kleingewerbeApplied, false);
+
+  // CSV formula injection protection
+  assert.equal(calc.escapeCsvCell('=CMD()'), "'=CMD()");
+  assert.equal(calc.escapeCsvCell('+123'), "'+123");
+  assert.equal(calc.escapeCsvCell('-123'), "'-123");
+  assert.equal(calc.escapeCsvCell('@SUM'), "'@SUM");
 });

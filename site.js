@@ -2,7 +2,9 @@
 
 // Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  return typeof window !== 'undefined' && typeof window.isSafeToReload === 'function'
+    ? window.isSafeToReload()
+    : (typeof count === 'number' ? count === 0 : true);
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||

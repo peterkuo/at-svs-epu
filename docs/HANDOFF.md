@@ -2,40 +2,54 @@
 
 ## 施工前查核與適用條件
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **查核日期**：2026-12-27（「國家特化 App 發想員（第三期）」批次首建 `v001 · Beta`）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定** · ISO 3166-1 alpha-2：`data-region="AT"`（奧地利 Austria）
+- **語系與頂列（R127）**：Beta 期 UI 採德文（`de`）與英文（`en`）雙語，首選非 `de*` 語系一律回退 `en`；`#language` 收進「？」彈窗頂端，桌機與手機 `<header>` 維持單行 `44px`。摘除 `Beta` 轉正式版時須補齊全 18 語系 UI 與執行 `PERSONA-QA.md`。
+- **法規常數與免責（R130）**：`calc.js` 導出 `LAW_META = { region: 'AT', taxYear: '2025-2026', effectiveFrom: '2025-01-01', reviewDue: '2027-01-01', authority: 'SVS (GSVG) & BMF Österreich (§ 6 Abs. 1 Z 27 UStG)', officialUrl: 'https://www.svs.at/' }`；跨過 `reviewDue` 時顯示低調黃條 `#reviewDueBanner` 但保持開放試算。結果區旁與「？」內皆具免責三要素。
+- **R053 分享歸類**：純個人／自僱財務試算，分享按鈕 `#shareBtn` 收進「？」頂端（不帶任何輸入參數）；`#moreApps` 置於「？」底部。
 
-## 預覽編號
+## 預覽編號與評審團 2.1 成績
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **版本標記**：`v001 · Beta`（`version.js` 為 `const RELEASE = 'v001';`，頁首顯示 `v001 · Beta by TaiOne`）。
+- **評審團 2.1 成績**：**94 / 100（Round 2 PASS · 零 P0 / 零 P1）**
+  - 合規底線全綠燈：R105 Pass、R110 Pass、R099 Pass、R053 Pass、R127 Pass、R130 Pass、R203 Pass。
+  - Round 1 修繕並複驗消滅項目：手機 `390×844` SVS 明細表 3 欄化消除第 4 欄裁切（P0）；`<dialog>` 內 `#resetAllBtn` 改為同層 `#dialogResetBar` + `#dialogUndoBtn` 避開 `inert` 並補齊全按鍵 ≥ 44px（P1）；統一 `de`/`en` 數字格式與 2×2 桌機 Grid 消除雙重捲軸（P1）。
 
-## 歷史版本
+## 公開目錄 18 語系名稱與一句話自然簡介草稿（R040）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- `en`: **Austria EPU SVS & €55k VAT** — Estimate Austrian solo self-employed SVS 3rd-year Nachzahlung shock reserves and track the €55,000 Kleinunternehmer VAT limit offline.
+- `zh-TW`: **奧地利自僱 SVS 補繳與免稅試算** — 試算奧地利單人自僱（EPU）第三年 SVS 保費補繳準備金，並離線追蹤 €55,000 小規模營業人免稅與寬限門檻。
+- `zh-CN`: **奥地利自雇 SVS 补缴与免税试算** — 试算奥地利单人自雇（EPU）第三年 SVS 保费补缴准备金，并离线追踪 €55,000 小规模纳税人免税与宽限门槛。
+- `ja`: **オーストリア個人事業主 SVS・免税計算** — オーストリアの個人事業主（EPU）向けに、SVS 3年目の追徴納付準備金と €55,000 小規模事業者免税枠をオフラインで試算します。
+- `ko`: **오스트리아 개인사업자 SVS·면세 계산기** — 오스트리아 1인 자영업자(EPU)의 SVS 3년 차 추가 납부(Nachzahlung) 적립금과 €55,000 소규모 사업자 부가세 면제 한도를 오프라인으로 계산합니다.
+- `es`: **SVS y exención €55k Austria (EPU)** — Calcula sin conexión la reserva por regularización SVS del 3.ᵉʳ año y el umbral de exención de IVA de 55.000 € para autónomos en Austria.
+- `pt`: **SVS e isenção €55k Áustria (EPU)** — Calcule offline a reserva para acerto do SVS no 3.º ano e acompanhe o teto de isenção de IVA de €55.000 para autônomos na Áustria.
+- `fr`: **SVS & seuil 55k € Autriche (EPU)** — Calculez hors ligne votre provision pour régularisation SVS (3ᵉ année) et suivez le seuil d’exonération TVA de 55 000 € des indépendants en Autriche.
+- `de`: **AT EPU SVS & Nachzahlung** — SVS-Nachzahlungs-Puffer für das 3. Jahr (18,50 % PV, 6,80 % KV, 1,53 % SeVo + UV) sowie die 55.000-€-Kleinunternehmergrenze in Österreich lokal berechnen.
+- `it`: **SVS e soglia 55k € Austria (EPU)** — Calcola offline la riserva per il conguaglio SVS del 3° anno e monitora la soglia di esenzione IVA da 55.000 € per autonomi in Austria.
+- `ru`: **Австрия EPU: SVS и лимит 55 000 €** — Офлайн-калькулятор резерва на доплату SVS на 3-й год и контроля порога освобождения от НДС 55 000 € для самозанятых в Австрии.
+- `tr`: **Avusturya EPU SVS ve 55 bin € KDV** — Avusturya’daki şahıs işletmeleri (EPU) için 3. yıl SVS ek ödeme karşılığını ve €55.000 KDV muafiyet sınırını çevrimdışı hesaplayın.
+- `ar`: **حاسبة SVS وضريبة 55 ألف € النمسا** — احسب دون إنترنت احتياطي تسوية اشتراكات SVS للسنة الثالثة وتابع حد الإعفاء الضريبي 55,000 يورو للمستقلين في النمسا.
+- `hi`: **ऑस्ट्रिया EPU SVS व €55k छूट कैलकुलेटर** — ऑस्ट्रिया के स्व-रोज़गार (EPU) के लिए तीसरे वर्ष के SVS बकाया रिज़र्व और €55,000 वैट छूट सीमा की ऑफ़लाइन गणना करें।
+- `bn`: **অস্ট্রিয়া EPU SVS ও €55k কর ছাড়** — অস্ট্রিয়ার স্ব-কর্মসংস্থানকারীদের (EPU) ৩য় বছরের SVS বকেয়া রিজার্ভ এবং €55,000 ভ্যাট ছাড় সীমা অফলাইনে হিসাব করুন।
+- `id`: **Kalkulator SVS & PPN €55k Austria** — Hitung cadangan kekurangan bayar SVS tahun ke-3 dan pantau batas bebas PPN €55.000 bagi pekerja mandiri (EPU) di Austria secara luring.
+- `vi`: **Tính SVS & miễn thuế €55k Áo (EPU)** — Ước tính quỹ dự phòng truy thu SVS năm thứ 3 và theo dõi ngưỡng miễn VAT €55.000 cho người tự kinh doanh tại Áo hoàn toàn ngoại tuyến.
+- `th`: **คำนวณ SVS และเกณฑ์ €55k ออสเตรีย** — คำนวณเงินสำรองส่วนต่าง SVS ปีที่ 3 และติดตามเพดานยกเว้น VAT €55,000 สำหรับผู้ประกอบอาชีพอิสระในออสเตรียแบบออฟไลน์
 
-## 正式站瀏覽統計
+## 歷史版本與發布狀態
 
-- 使用 taione 的 GoatCounter，限定正式站 /at-svs-epu/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
+- **歷史版本**：首發 `v001 · Beta`，`history/index.json` 為 `[]`，`tools/blocked-versions.json` 為 `[]`。
+- **GitHub 發布狀態**：已完成乾淨本機 `git commit`（`main`）與 Local `catalog.mjs` 登記；**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 `directory-queue`**。
 
-## 共用測試清單
+## 已測項目與結果
 
-依 webapp-kit 的 publishing.md 把 at-svs-epu 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
+- `node tools/prepare-preview.mjs`：`Preview v001`，同步重建 `offline.html`。
+- `node --test tools/verify.mjs`：**20/20 PASS**（含 `(A)` 類 `de`/`en` 回退、18 語 `directory-names.json`、`LAW_META`、整數分零尾差 SVS 補繳、`€55k`/`€60.5k` 寬限邊界、Kleingewerbe / ASVG 例外、CSV 公式注入跳脫、無孤兒控件、`offline.html` 白名單）。
+- `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs . --strict`：**PASS（0 error, 0 warn）**。
+- `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs .`：**PASS（8/8 gates）**。
+- 無頭 Edge CDP 實機截圖與雙端驗證（`1280×800` 桌機 `shRatio=1.13`、`390×844` 手機三分頁 `shRatio=1.23/1.54/1.00`、`<header>` `44px`、0 horizontal overflow）。
 
-## GitHub 公開目錄與頂端驗收
+## 已知限制與下一步
 
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 尚待 GH 發布員單線建立 `peterkuo/at-svs-epu` 遠端倉、啟用 GitHub Pages 並投遞 `directory-queue`。
+- 未來摘除 `Beta` 轉正式版前：須依 `languages.md` 與 `PERSONA-QA.md` 評估補齊全 18 語系 UI 並執行 5 角色黑盒驗貨。
