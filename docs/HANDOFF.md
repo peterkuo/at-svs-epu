@@ -61,3 +61,7 @@
 - **正式網址**：https://peterkuo.github.io/at-svs-epu/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs at-svs-epu --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002
+
+支出大於營收時，畫面、複製及 CSV 保留負損益。保費基礎不得為負。回歸見 tools/verify.mjs。

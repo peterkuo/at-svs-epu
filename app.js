@@ -437,6 +437,7 @@
       `${d.appTitle} (${state.year} · ${state.months} ${d.monthsUnit})`,
       `${d.revenueLabel}: ${formatEuro(state.revenueCents, lang)}`,
       `${d.profitLabel}: ${formatEuro(res.grossProfitCents, lang)}`,
+      `${d.heroNetBeforeTaxLabel}: ${formatEuro(res.netAfterSvsBeforeTaxCents, lang)}`,
       `${d.rowTotalSvs}: ${formatEuro(res.totalFinalSvsCents, lang)} (${(res.effectiveRateBps / 100).toFixed(1)}%)`,
       `${d.rowProvisionalPaid}: ${formatEuro(res.provisionalAnnualCents, lang)}`,
       `${d.heroNachzahlungLabel}: ${formatEuro(res.nachzahlungCents, lang)}`,

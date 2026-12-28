@@ -22,3 +22,11 @@
 ## 📥 近期收件區
 
 - 2026-12-27：`v001 · Beta` 首發完成，評審團 2.1 Round 2 實機複驗 **94 / 100（PASS，零 P0/P1）**。
+
+## v002 損益與基礎
+
+營業損益保留正負。保費基礎另依投保條件套下限，不回寫營業損益。保費後稅前損益等於營業損益減最終保費。保費規則未改，參照 [SVS 2026](https://www.svs.at/cdscontent/load?contentid=10008.765255&version=1768556405)。
+
+```knowledge-links
+{"app":"at-svs-epu","domain":"財務／稅務／法規試算","secondary":["社保"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
+```

@@ -422,3 +422,19 @@ test('LAW_META, integer-cent SVS Nachzahlung math, €55k Kleinunternehmer & CSV
   assert.equal(calc.escapeCsvCell('-123'), "'-123");
   assert.equal(calc.escapeCsvCell('@SUM'), "'@SUM");
 });
+
+test('loss remains signed before and after SVS, including CSV and parallel insurance', () => {
+  for (const phase of ['year1_2','year3_plus']) for (const profit of [-100000,-1,0,1,100000]) {
+    const st = {...calc.defaultState(),phase,revenueCents:1000000,expensesExSvsCents:1000000-profit};
+    const r = calc.calculateSvsAndKu(st);
+    assert.equal(r.grossProfitCents,profit);
+    assert.equal(r.totalFinalSvsCents,192972);
+    assert.equal(r.netAfterSvsBeforeTaxCents,profit-192972);
+    const csv = calc.buildCsvReport(st,r,{profitLabel:'before',heroNetBeforeTaxLabel:'after'});
+    assert.ok(csv.includes('before,'+(profit<0?"'":"")+(profit/100).toFixed(2)+','));
+    assert.ok(csv.includes("after,'"+((profit-192972)/100).toFixed(2)+','));
+    const other = calc.calculateSvsAndKu({...st,asvgAnnualGrossCents:5000000});
+    assert.ok(other.finalBaseCents >= 0);
+    assert.equal(other.netAfterSvsBeforeTaxCents,profit-other.totalFinalSvsCents);
+  }
+});

@@ -136,7 +136,8 @@
     const params = SVS_PARAMS[st.year] || SVS_PARAMS['2026'];
     const months = st.months;
 
-    const grossProfitCents = Math.max(0, st.revenueCents - st.expensesExSvsCents);
+    const grossProfitCents = st.revenueCents - st.expensesExSvsCents;
+    const contributionIncomeCents = Math.max(0, grossProfitCents);
     const minBaseCents = params.mbgMonthlyCents * months;
     const maxBaseCents = params.hbgMonthlyCents * months;
     const remainingHbgCents = Math.max(0, maxBaseCents - st.asvgAnnualGrossCents);
@@ -155,9 +156,9 @@
 
     if (!kleingewerbeApplied) {
       if (st.asvgAnnualGrossCents > 0) {
-        finalBaseCents = Math.min(grossProfitCents, remainingHbgCents);
+        finalBaseCents = Math.min(contributionIncomeCents, remainingHbgCents);
       } else {
-        finalBaseCents = Math.max(minBaseCents, Math.min(grossProfitCents, maxBaseCents));
+        finalBaseCents = Math.max(minBaseCents, Math.min(contributionIncomeCents, maxBaseCents));
       }
       pvCents = Math.round((finalBaseCents * params.pvBps) / 10000);
       // In founding years 1 & 2, KV is fixed at MBG and not retroactively reassessed.
@@ -255,6 +256,7 @@
       [dict.revenueLabel, (state.revenueCents / 100).toFixed(2), dict.kuThresholdShort],
       [dict.expensesLabel, (state.expensesExSvsCents / 100).toFixed(2), ''],
       [dict.profitLabel, (result.grossProfitCents / 100).toFixed(2), ''],
+      [dict.heroNetBeforeTaxLabel, (result.netAfterSvsBeforeTaxCents / 100).toFixed(2), ''],
       [dict.rowPv, (result.pvCents / 100).toFixed(2), '18.50%'],
       [dict.rowKv, (result.kvCents / 100).toFixed(2), state.phase === 'year1_2' ? dict.kvFixedShort : '6.80%'],
       [dict.rowSevo, (result.sevoCents / 100).toFixed(2), '1.53%'],
