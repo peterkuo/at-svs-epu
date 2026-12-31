@@ -34,9 +34,7 @@
 * { box-sizing: border-box; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media screen {
-  [hidden] { display: none !important; }
-}
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -433,6 +431,22 @@ input[type="text"], select {
   color: var(--warn);
   border-radius: 8px;
   font-size: 0.8rem;
+}
+
+.inline-error {
+  margin: 0;
+  padding: 8px 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: var(--danger-bg);
 }
 
 .primary-actions, .action-row {

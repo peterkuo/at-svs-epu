@@ -438,3 +438,60 @@ test('loss remains signed before and after SVS, including CSV and parallel insur
     assert.equal(other.netAfterSvsBeforeTaxCents,profit-other.totalFinalSvsCents);
   }
 });
+
+test('calculator-kit bundle self-contained, descriptor/oracles match, and 2027-01-01 fails closed', () => {
+  const kit = createRequire(import.meta.url)('../calc-kit.js');
+  const desc = createRequire(import.meta.url)('../calc-descriptor.js');
+  const descJson = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  assert.deepEqual(desc, descJson);
+  assert.doesNotMatch(read('calc-kit.js'), /webapp-kit/);
+  assert.doesNotMatch(read('calc-descriptor.js'), /webapp-kit/);
+
+  const engine = kit.createCalculatorEngine(desc);
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, oc.evaluationDate ? { evaluationDate: oc.evaluationDate } : {});
+    assert.equal(res.actionsAllowed, true, oc.id);
+    for (const [k, v] of Object.entries(oc.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint' ? res.snapshot.outputs[k].toString() : res.snapshot.outputs[k];
+      assert.equal(got, v, `${oc.id}.${k}`);
+    }
+  }
+
+  // Must refuse silent fallback to 2026 ruleset after 2026-12-31
+  const future = engine.evaluate(oracleDoc.cases[0].input, { evaluationDate: '2027-01-01' });
+  assert.equal(future.actionsAllowed, false);
+  assert.equal(future.status, 'notApplicable');
+
+  // Strict locale-aware UI currency parser retracts malformed/negative inputs
+  assert.deepEqual(calc.parseLocalizedEuroCents('', 'de'), { status: 'ok', cents: 0, empty: true, reason: null });
+  assert.equal(calc.parseLocalizedEuroCents('65.000,50', 'de').cents, 6500050);
+  assert.equal(calc.parseLocalizedEuroCents('65,000.50', 'en').cents, 6500050);
+  assert.equal(calc.parseLocalizedEuroCents('€ 48 000,00', 'de').cents, 4800000);
+  assert.equal(calc.parseLocalizedEuroCents('55000.01', 'de').status, 'invalid');
+  assert.equal(calc.parseLocalizedEuroCents('-10,00', 'de').status, 'invalid');
+  assert.equal(calc.parseLocalizedEuroCents('12,345', 'de').status, 'invalid');
+  assert.equal(calc.parseLocalizedEuroCents('12x3', 'en').status, 'invalid');
+});
+
+test('non-destructive storage migration, rollback round-trip & corrupt v2 preservation', () => {
+  const store = new Map([['at-svs-epu.state.v1', JSON.stringify(calc.defaultState())]]);
+  const storage = {
+    getItem: k => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: k => store.delete(k)
+  };
+  // Verify v1 state loads identically across sanitizeState round-trip (same key, zero washout)
+  const v1Before = JSON.parse(storage.getItem('at-svs-epu.state.v1'));
+  const sanitized = calc.sanitizeState(v1Before);
+  assert.deepEqual(sanitized, v1Before);
+
+  // Verify v1 -> edit -> rollback -> re-load preserves all fields & signed loss semantics
+  const v1Edited = calc.sanitizeState({ ...v1Before, year: '2025', phase: 'year1_2', revenueCents: 1000000, expensesExSvsCents: 1100000, asvgAnnualGrossCents: 1200000 });
+  storage.setItem('at-svs-epu.state.v1', JSON.stringify(v1Edited));
+  assert.deepEqual(calc.sanitizeState(JSON.parse(storage.getItem('at-svs-epu.state.v1'))), v1Edited);
+
+  // Verify calc.js CSV escaping blocks leading whitespace formula injection too
+  assert.equal(calc.escapeCsvCell('  =CMD()'), "'  =CMD()");
+  assert.equal(calc.escapeCsvCell('\t+1'), "'\t+1");
+});

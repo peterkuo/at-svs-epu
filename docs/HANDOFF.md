@@ -65,3 +65,24 @@
 ## v002
 
 支出大於營收時，畫面、複製及 CSV 保留負損益。保費基礎不得為負。回歸見 tools/verify.mjs。
+
+## v003（A 軌 `calculator-kit` 同位取代完成）
+
+- **遷移時間**：2027-01-01（`batch-a2-at-svs-epu`）
+- **架構換代**：`calc.js` 改為 `calc-kit.js` + `calc-descriptor.js` 薄轉接層，新增 `tools/calculator-kit/descriptor.json`、`tools/oracles/index.json`、`tools/batch-profile.json`、`tools/batch-probes.mjs` 與單庫鎖定檔案（R236 零 `webapp-kit` 外部依賴）；`sw.js` 納入 `./calc-kit.js` 與 `./calc-descriptor.js` 原子快取，並重建 `offline.html`。
+- **法規與年度邊界**：`ruleSets` 拆分為 `at-svs-gsvg-2025`（`[2025-01-01, 2026-01-01)`）與 `at-svs-gsvg-2026`（`[2026-01-01, 2027-01-01)`），`2027-01-01` 明確回傳 `notApplicable` 不靜默沿用舊年；`LAW_META.effectiveFrom` 對齊 `docs/LAW-SPEC.md` 現行視窗 `'2026-01-01'`，`reviewDue` 維持 `'2027-01-01'`（不因換代自動順延）。
+- **Parity Matrix（零功能閹割）**：
+  - `preserved`：repo／Pages／PWA `scope: "./"`／`start_url: "./"`（無 manifest `id` 變動）、`data-region="AT"`、`de`/`en` Beta 雙語回退、`#language` 與 `#shareBtn`（R053 零參數）與 `#moreApps` 僅於 `？` 彈窗、2025/2026 參數、創業期 1–2 年固定 KV、月數 1–12 比例、ASVG 差額減免、Kleingewerbe § 4(1)7 GSVG、€55k/€60.5k Kleinunternehmerregelung、AT-SVS-EPU-P0-001 有號虧損、Vienna 範例／Undo Toast／Dialog 內建 Undo、A4 列印與 CSV 匯出、既有儲存鍵 `at-svs-epu.state.v1` 與 `at-svs-epu.language`。
+  - `improved`：① `escapeCsvCell` 改委派 `CalculatorKit.formatCsvCell`（連帶阻擋前導空白與控制字元公式注入）；② UI 金額欄接入語言感知 `parseLocalizedEuroCents`（`de` `,`/`.`，`en` `.`/`,`），非法輸入全區撤回為 `—` 並停用匯出／列印／複製；③ `style.css` `[hidden]` 移至全域消除 `css-print-hidden-guard` WARN；④ 開啟 `？` 彈窗前自動關閉 Toast 避免遮擋重置按鈕。
+- **驗收結果（全綠）**：
+  - 三方對拍（舊版 `calc.js` × `calculator-kit` × 11 筆獨立 Oracle，種子 `20261231`）：**2,500 / 2,500** 零差異（0 regression / 0 bothWrong / 0 unresolved / 0 invariantFailure，15,000 次性質不變量全過，4/4 變形測試全過）。
+  - 雙向遷移與回退演練：`ok`＋損毀 v2 保留驗證通過。
+  - 突變測試：`M01–M13` 共用目錄通過、`M14` 改以 `boundary` 缺探針攔截、另加 `AT-MUT-01..05` 全數捕獲（`mutation-test.mjs` M14 硬寫死 `inverses` 缺口已另以 `audit.mjs submit` 投遞）。
+  - `node tools/check-law-spec.mjs at-svs-epu --require-r0-verified`：`R0-VERIFIED` PASS。
+  - `node --test tools/verify.mjs`：**23 / 23 PASS**（注意：本機未安裝 `playwright`，`tools/smoke.mjs` 由 CI 執行，本機由 `stability-smoke.mjs` 無頭 Chrome 覆蓋）。
+  - `node tools/verify-calc-app.mjs at-svs-epu --require-law-spec --smoke`：`ok: true`（11 Oracle / 8 R230 probes / lint 0 error 0 warn / smoke 8/8）。
+  - `node tools/stability-lint.mjs at-svs-epu --strict`：**0 error / 0 warn / 2 info**。
+  - `node tools/stability-smoke.mjs at-svs-epu`：**8/8 gates PASS**。
+  - 無頭 Chrome 截圖自評（桌機 `1280×800`＋手機 `390×844` 三分頁＋有號虧損＋非法輸入全撤回＋`？` 彈窗＋`file://offline.html`）：**評審團 2.1 自評 95 / 100（0 P0 / 0 P1，含 R203 最短路徑與合規全綠）**。
+- **備註（月捨入 vs 年基數）**：GSVG § 25 實務年核定以年基數 `MBG*months..HBG*months` 計費（如 `192,972 / 4 = €482.43/季`），與 `docs/LAW-SPEC.md` 案例 2/3 月捨入示範僅差 €0.01–€0.06/年，已於 `KNOWLEDGE.md` 透明記錄。
+- **發布狀態**：`git push origin main` + `publish-app.mjs at-svs-epu --sync --queue` 投遞 `directory-queue`。

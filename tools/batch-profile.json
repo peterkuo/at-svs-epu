@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "AT-SVS-AMOUNT-001: European EUR decimal comma amounts with 2 minor digits, rejecting negative, dot-decimal & malformed grouping",
+      "regional": true
+    },
+    "revenueField": {
+      "kind": "field",
+      "basis": "AT-SVS-FIELD-REV-001: Invalid revenueEur retracts nachzahlungCents and recovers cleanly",
+      "regional": true
+    },
+    "monthsField": {
+      "kind": "field",
+      "basis": "AT-SVS-FIELD-MONTHS-001: Insured months outside 1..12 retract totalFinalSvsCents",
+      "regional": true
+    },
+    "kuThresholdBoundary": {
+      "kind": "boundary",
+      "basis": "AT-USTG-S6-55K: Kleinunternehmer €55,000 exact exempt vs €55,000.01 tolerance vs €60,500.01 taxable",
+      "regional": true
+    },
+    "kuToleranceCapBoundary": {
+      "kind": "boundary",
+      "basis": "AT-USTG-S6-60500: +10% tolerance upper cap €60,500.00 inclusive",
+      "regional": true
+    },
+    "hbg2026CapBoundary": {
+      "kind": "boundary",
+      "basis": "AT-SVS-2026-HBG-97020: Contribution base capped at annual HBG €97,020.00",
+      "regional": true
+    },
+    "ruleSetYearBoundary": {
+      "kind": "boundary",
+      "basis": "AT-SVS-RULESET-2025-2026-2027: Half-open ruleSets switch HBG cleanly and reject out-of-window 2027-01-01",
+      "regional": true
+    },
+    "kleingewerbeProfitBoundary": {
+      "kind": "boundary",
+      "basis": "AT-GSVG-S4-6613-20: Kleingewerbe exemption profit cap €6,613.20 inclusive",
+      "regional": true
+    }
+  }
+}

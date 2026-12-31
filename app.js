@@ -4,7 +4,7 @@
   const {
     LAW_META,
     isReviewDueExpired,
-    parseEuroCents,
+    parseLocalizedEuroCents,
     minQuarterlyCentsForYear,
     defaultState,
     blankState,
@@ -160,12 +160,23 @@
   });
   window.addEventListener('languagechange', () => { if (!choice) translate(); });
 
-  el('help').addEventListener('click', () => { hideDialogUndo(); dialog.showModal(); });
+  function hideToast() {
+    clearTimeout(toastTimer);
+    undoCallback = null;
+    if (toastUndo) toastUndo.hidden = true;
+    toast?.classList.remove('show');
+    if (toast && typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }
+
+  el('help').addEventListener('click', () => { hideToast(); hideDialogUndo(); dialog.showModal(); });
   document.addEventListener('keydown', e => {
     if (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const tag = document.activeElement?.tagName;
       if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && !dialog.open) {
         e.preventDefault();
+        hideToast();
         hideDialogUndo();
         dialog.showModal();
       }
@@ -242,6 +253,7 @@
     state.year = '2025';
     if (state.provisionalQuarterlyCents === prevMin) {
       state.provisionalQuarterlyCents = minQuarterlyCentsForYear('2025');
+      setFieldValidity('provisionalInput', true);
       el('provisionalInput').value = formatInputEuro(state.provisionalQuarterlyCents);
     }
     saveState(state);
@@ -252,6 +264,7 @@
     state.year = '2026';
     if (state.provisionalQuarterlyCents === prevMin) {
       state.provisionalQuarterlyCents = minQuarterlyCentsForYear('2026');
+      setFieldValidity('provisionalInput', true);
       el('provisionalInput').value = formatInputEuro(state.provisionalQuarterlyCents);
     }
     saveState(state);
@@ -293,17 +306,43 @@
     }
   }
 
+  const invalidFields = new Set();
+
+  function setFieldValidity(id, isValid) {
+    const input = el(id);
+    if (isValid) {
+      invalidFields.delete(id);
+      input?.removeAttribute('aria-invalid');
+    } else {
+      invalidFields.add(id);
+      input?.setAttribute('aria-invalid', 'true');
+    }
+  }
+
+  function clearAllInvalidFields() {
+    for (const id of [...invalidFields]) setFieldValidity(id, true);
+  }
+
   function wireCurrencyInput(id, getter, setter) {
     const input = el(id);
     if (!input) return;
     input.value = formatInputEuro(getter());
     input.addEventListener('input', () => {
-      setter(parseEuroCents(input.value));
+      const parsed = parseLocalizedEuroCents(input.value, currentLang());
+      if (parsed.status !== 'ok') {
+        setFieldValidity(id, false);
+        render();
+        return;
+      }
+      setFieldValidity(id, true);
+      setter(parsed.cents);
       saveState(state);
       render();
     });
     input.addEventListener('blur', () => {
-      input.value = formatInputEuro(getter());
+      if (!invalidFields.has(id)) {
+        input.value = formatInputEuro(getter());
+      }
     });
   }
 
@@ -314,6 +353,7 @@
 
   el('provisionalMinBtn').addEventListener('click', () => {
     state.provisionalQuarterlyCents = minQuarterlyCentsForYear(state.year);
+    setFieldValidity('provisionalInput', true);
     el('provisionalInput').value = formatInputEuro(state.provisionalQuarterlyCents);
     saveState(state);
     render();
@@ -406,6 +446,7 @@
   });
 
   el('printBtn').addEventListener('click', () => {
+    if (invalidFields.size > 0) return;
     showToast(dict().printToast);
     if (typeof window.print === 'function') {
       try { window.print(); } catch {}
@@ -413,6 +454,7 @@
   });
 
   el('exportCsvBtn').addEventListener('click', () => {
+    if (invalidFields.size > 0) return;
     const d = dict();
     const lang = currentLang();
     const res = calculateSvsAndKu(state);
@@ -430,6 +472,7 @@
   });
 
   el('copySummaryBtn').addEventListener('click', async () => {
+    if (invalidFields.size > 0) return;
     const d = dict();
     const lang = currentLang();
     const res = calculateSvsAndKu(state);
@@ -449,6 +492,7 @@
   });
 
   function syncInputs() {
+    clearAllInvalidFields();
     el('revenueInput').value = formatInputEuro(state.revenueCents);
     el('expensesInput').value = formatInputEuro(state.expensesExSvsCents);
     el('provisionalInput').value = formatInputEuro(state.provisionalQuarterlyCents);
@@ -461,6 +505,43 @@
   function render() {
     const d = dict();
     const lang = currentLang();
+    const hasInvalid = invalidFields.size > 0;
+    const inputErrEl = el('inputError');
+    if (inputErrEl) inputErrEl.hidden = !hasInvalid;
+    el('printBtn').disabled = hasInvalid;
+    el('exportCsvBtn').disabled = hasInvalid;
+    el('copySummaryBtn').disabled = hasInvalid;
+
+    if (hasInvalid) {
+      el('mlsNachzahlung').textContent = '—';
+      el('mlsReserve').textContent = '—';
+      const mlsKu = el('mlsKuBadge');
+      if (mlsKu) { mlsKu.textContent = '—'; mlsKu.className = 'status-badge is-exceeded'; }
+      el('heroNachzahlungVal').textContent = '—';
+      el('heroReserveVal').textContent = '—';
+      el('heroTotalSvsVal').textContent = '—';
+      el('heroNetVal').textContent = '—';
+      el('profitVal').textContent = '—';
+      el('baseCappedNote').textContent = '—';
+      const svsBadge = el('svsStatusBadge');
+      if (svsBadge) { svsBadge.textContent = '—'; svsBadge.className = 'status-badge is-exceeded'; }
+      el('doubleHitNote').hidden = true;
+      el('year12KvNote').hidden = true;
+      el('effRate').textContent = '—';
+      el('mEffRate').textContent = '—';
+      const kuBadge = el('kuStatusBadge');
+      if (kuBadge) { kuBadge.textContent = '—'; kuBadge.className = 'status-badge is-exceeded'; }
+      el('kuRevenueReadout').textContent = '—';
+      el('kuHeadroomReadout').textContent = '—';
+      el('kuDescription').textContent = '';
+      el('kuBarFill').style.width = '0%';
+      for (const id of ['annualPv', 'quarterPv', 'annualKv', 'quarterKv', 'annualSevo', 'quarterSevo', 'annualUv', 'quarterUv', 'annualTotalSvs', 'quarterTotalSvs', 'annualProvPaid', 'quarterProvPaid', 'annualBalance', 'quarterBalance']) {
+        const node = el(id);
+        if (node) node.textContent = '—';
+      }
+      return;
+    }
+
     const res = calculateSvsAndKu(state);
 
     // R130 reviewDue yellow banner

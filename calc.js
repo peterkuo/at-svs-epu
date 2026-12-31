@@ -1,44 +1,51 @@
 'use strict';
 
 (function initCalc(root) {
-  const LAW_META = {
-    region: 'AT',
-    taxYear: '2025-2026',
-    effectiveFrom: '2025-01-01',
-    reviewDue: '2027-01-01',
-    authority: 'SVS (GSVG) & BMF Österreich (§ 6 Abs. 1 Z 27 UStG)',
-    officialUrl: 'https://www.svs.at/'
-  };
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const kit = isNode ? require('./calc-kit.js') : root.CalculatorKit;
+  const descriptor = isNode ? require('./calc-descriptor.js') : root.CalculatorDescriptor;
 
-  const SVS_PARAMS = {
-    '2025': {
-      year: '2025',
-      mbgMonthlyCents: 55110,    // €551.10 / month
-      hbgMonthlyCents: 752500,   // €7,525.00 / month (€90,300/yr)
-      uvMonthlyCents: 1207,      // €12.07 / month (€144.84/yr)
-      pvBps: 1850,               // 18.50%
-      kvBps: 680,                // 6.80%
-      sevoBps: 153,              // 1.53%
-      kuLimitCents: 5500000,     // €55,000.00 gross/yr
-      kuToleranceCents: 6050000  // €60,500.00 (+10%)
-    },
-    '2026': {
-      year: '2026',
-      mbgMonthlyCents: 55110,    // €551.10 / month
-      hbgMonthlyCents: 808500,   // €8,085.00 / month (€97,020/yr)
-      uvMonthlyCents: 1295,      // €12.95 / month (€155.40/yr)
-      pvBps: 1850,               // 18.50%
-      kvBps: 680,                // 6.80%
-      sevoBps: 153,              // 1.53%
-      kuLimitCents: 5500000,     // €55,000.00 gross/yr
-      kuToleranceCents: 6050000  // €60,500.00 (+10%)
-    }
-  };
+  if (!kit || !descriptor) {
+    throw new Error('calculator-kit runtime or descriptor failed to load');
+  }
+
+  const engine = kit.createCalculatorEngine(descriptor);
+
+  const LAW_META = Object.freeze({
+    region: descriptor.LAW_META.region,
+    taxYear: descriptor.LAW_META.taxYear,
+    effectiveFrom: descriptor.LAW_META.effectiveFrom,
+    effectiveTo: descriptor.LAW_META.effectiveTo,
+    reviewDue: descriptor.LAW_META.reviewDue,
+    authority: descriptor.LAW_META.authority,
+    officialUrl: descriptor.LAW_META.officialUrl,
+    timeZone: descriptor.LAW_META.timeZone
+  });
+
+  function paramsFromRuleSet(yearKey, refKey) {
+    const p = descriptor.params[refKey];
+    return Object.freeze({
+      year: yearKey,
+      mbgMonthlyCents: Number(p.mbgMonthlyCents),
+      hbgMonthlyCents: Number(p.hbgMonthlyCents),
+      uvMonthlyCents: Number(p.uvMonthlyCents),
+      pvBps: Number(p.pvBps),
+      kvBps: Number(p.kvBps),
+      sevoBps: Number(p.sevoBps),
+      kuLimitCents: Number(p.kuLimitCents),
+      kuToleranceCents: Number(p.kuToleranceCents)
+    });
+  }
+
+  const SVS_PARAMS = Object.freeze({
+    '2025': paramsFromRuleSet('2025', 'at2025'),
+    '2026': paramsFromRuleSet('2026', 'at2026')
+  });
 
   function parseIsoUtc(isoStr) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || '').trim());
-    if (!m) return null;
-    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const parsed = kit.parseStrictIsoDate(String(isoStr || '').trim());
+    if (parsed.status !== 'ok') return null;
+    return parsed.value.dayIndex * 86_400_000;
   }
 
   function isReviewDueExpired(meta = LAW_META, nowDate = new Date()) {
@@ -46,6 +53,29 @@
     if (dueUtc === null) return false;
     const todayUtc = Date.UTC(nowDate.getUTCFullYear(), nowDate.getUTCMonth(), nowDate.getUTCDate());
     return todayUtc > dueUtc;
+  }
+
+  function parseLocalizedEuroCents(raw, lang = 'de') {
+    const trimmed = String(raw ?? '').trim().replace(/^€\s*|\s*€$/g, '').trim();
+    if (!trimmed) {
+      return { status: 'ok', cents: 0, empty: true, reason: null };
+    }
+    const decimal = lang === 'de' ? ',' : '.';
+    const group = lang === 'de' ? '.' : ',';
+    const parsed = kit.parseStrictInputNumber(trimmed, {
+      digits: 2,
+      decimal,
+      group,
+      allowGrouping: true,
+      allowSpaceGrouping: true,
+      signed: false,
+      min: 0n,
+      max: 99999999999n
+    });
+    if (parsed.status !== 'ok') {
+      return { status: 'invalid', cents: null, empty: false, reason: parsed.reason };
+    }
+    return { status: 'ok', cents: kit.toSafeIntegerOrThrow(parsed.value), empty: false, reason: null };
   }
 
   function parseEuroCents(raw) {
@@ -76,14 +106,30 @@
     return Math.max(min, Math.min(max, n));
   }
 
+  function toDeMoneyStr(cents) {
+    return kit.formatMinorToDecimalString(BigInt(cents), 2, ',');
+  }
+
+  function evalDateForYear(year) {
+    return year === '2025' ? '2025-01-01' : '2026-01-01';
+  }
+
   function minQuarterlyCentsForYear(year = '2026') {
-    const p = SVS_PARAMS[year] || SVS_PARAMS['2026'];
-    const mbgAnnual = p.mbgMonthlyCents * 12;
-    const pv = Math.round((mbgAnnual * p.pvBps) / 10000);
-    const kv = Math.round((mbgAnnual * p.kvBps) / 10000);
-    const sevo = Math.round((mbgAnnual * p.sevoBps) / 10000);
-    const uv = p.uvMonthlyCents * 12;
-    return Math.round((pv + kv + sevo + uv) / 4);
+    const y = year === '2025' ? '2025' : '2026';
+    const res = engine.evaluate({
+      phase: 'year3_plus',
+      months: '12',
+      revenueEur: '0,00',
+      expensesExSvsEur: '0,00',
+      provisionalQuarterlyEur: '0,00',
+      kuPriorExceeded: false,
+      kleingewerbeOptIn: false,
+      asvgAnnualGrossEur: '0,00'
+    }, { evaluationDate: evalDateForYear(y) });
+    if (!res.actionsAllowed) {
+      throw new Error(`Unable to compute minimum quarterly SVS: ${res.reason}`);
+    }
+    return kit.toSafeIntegerOrThrow(res.snapshot.outputs.newQuarterlyAdvanceCents);
   }
 
   function defaultState() {
@@ -92,9 +138,9 @@
       year: '2026',
       phase: 'year3_plus',
       months: 12,
-      revenueCents: 4800000,           // €48,000.00
-      expensesExSvsCents: 600000,      // €6,000.00
-      provisionalQuarterlyCents: minQuarterlyCentsForYear('2026'), // €482.43/quarter
+      revenueCents: 4800000,
+      expensesExSvsCents: 600000,
+      provisionalQuarterlyCents: minQuarterlyCentsForYear('2026'),
       kuPriorExceeded: false,
       kleingewerbeOptIn: false,
       asvgAnnualGrossCents: 0
@@ -134,95 +180,54 @@
   function calculateSvsAndKu(input) {
     const st = sanitizeState(input);
     const params = SVS_PARAMS[st.year] || SVS_PARAMS['2026'];
-    const months = st.months;
+    const evalRes = engine.evaluate({
+      phase: st.phase,
+      months: String(st.months),
+      revenueEur: toDeMoneyStr(st.revenueCents),
+      expensesExSvsEur: toDeMoneyStr(st.expensesExSvsCents),
+      provisionalQuarterlyEur: toDeMoneyStr(st.provisionalQuarterlyCents),
+      kuPriorExceeded: Boolean(st.kuPriorExceeded),
+      kleingewerbeOptIn: Boolean(st.kleingewerbeOptIn),
+      asvgAnnualGrossEur: toDeMoneyStr(st.asvgAnnualGrossCents)
+    }, { evaluationDate: evalDateForYear(st.year) });
 
-    const grossProfitCents = st.revenueCents - st.expensesExSvsCents;
-    const contributionIncomeCents = Math.max(0, grossProfitCents);
-    const minBaseCents = params.mbgMonthlyCents * months;
-    const maxBaseCents = params.hbgMonthlyCents * months;
-    const remainingHbgCents = Math.max(0, maxBaseCents - st.asvgAnnualGrossCents);
-
-    // Kleingewerbe exemption (§ 4 Abs. 1 Z 7 GSVG) applies only if opted-in AND within annual revenue/profit caps.
-    const kleingewerbeEligible =
-      st.revenueCents <= params.kuLimitCents &&
-      grossProfitCents <= params.mbgMonthlyCents * 12;
-    const kleingewerbeApplied = st.kleingewerbeOptIn && kleingewerbeEligible;
-
-    let finalBaseCents = 0;
-    let pvCents = 0;
-    let kvCents = 0;
-    let sevoCents = 0;
-    const uvCents = params.uvMonthlyCents * months;
-
-    if (!kleingewerbeApplied) {
-      if (st.asvgAnnualGrossCents > 0) {
-        finalBaseCents = Math.min(contributionIncomeCents, remainingHbgCents);
-      } else {
-        finalBaseCents = Math.max(minBaseCents, Math.min(contributionIncomeCents, maxBaseCents));
-      }
-      pvCents = Math.round((finalBaseCents * params.pvBps) / 10000);
-      // In founding years 1 & 2, KV is fixed at MBG and not retroactively reassessed.
-      const kvBaseCents = st.phase === 'year1_2' && st.asvgAnnualGrossCents === 0
-        ? minBaseCents
-        : (st.phase === 'year1_2' ? Math.min(minBaseCents, remainingHbgCents) : finalBaseCents);
-      kvCents = Math.round((kvBaseCents * params.kvBps) / 10000);
-      sevoCents = Math.round((finalBaseCents * params.sevoBps) / 10000);
+    if (!evalRes.actionsAllowed) {
+      throw new Error(`Calculation rejected by calculator-kit (${evalRes.errorField}): ${evalRes.reason}`);
     }
 
-    const totalFinalSvsCents = pvCents + kvCents + sevoCents + uvCents;
-    const provisionalAnnualCents = Math.round((st.provisionalQuarterlyCents * months) / 3);
-    const nachzahlungCents = totalFinalSvsCents - provisionalAnnualCents;
-    const monthlyReserveCents = nachzahlungCents > 0 ? Math.round(nachzahlungCents / months) : 0;
-    const totalMonthlySvsCents = Math.round(totalFinalSvsCents / months);
-    const newQuarterlyAdvanceCents = Math.round((totalFinalSvsCents * 3) / months);
-    const installment12QuarterlyCents = nachzahlungCents > 0 ? Math.round(nachzahlungCents / 12) : 0;
-    const doubleHitQuarterlyCents = newQuarterlyAdvanceCents + installment12QuarterlyCents;
-    const effectiveRateBps = grossProfitCents > 0
-      ? Math.round((totalFinalSvsCents * 10000) / grossProfitCents)
-      : 0;
-    const netAfterSvsBeforeTaxCents = grossProfitCents - totalFinalSvsCents;
-
-    // Kleinunternehmerregelung (§ 6 Abs. 1 Z 27 UStG, 2025/2026: €55,000 + 10% tolerance €60,500)
-    let kuStatus = 'exempt';
-    if (st.kuPriorExceeded || st.revenueCents > params.kuToleranceCents) {
-      kuStatus = 'taxable';
-    } else if (st.revenueCents > params.kuLimitCents) {
-      kuStatus = 'tolerance';
-    }
-    const kuHeadroomCents = params.kuLimitCents - st.revenueCents;
-    const kuToleranceHeadroomCents = params.kuToleranceCents - st.revenueCents;
-    const kuRatio = Math.min(1.25, st.revenueCents / params.kuLimitCents);
+    const o = evalRes.snapshot.outputs;
+    const toInt = v => kit.toSafeIntegerOrThrow(v);
 
     return {
       params,
-      months,
-      grossProfitCents,
-      minBaseCents,
-      maxBaseCents,
-      remainingHbgCents,
-      finalBaseCents,
-      kleingewerbeEligible,
-      kleingewerbeApplied,
-      pvCents,
-      kvCents,
-      sevoCents,
-      uvCents,
-      totalFinalSvsCents,
-      provisionalAnnualCents,
-      nachzahlungCents,
-      monthlyReserveCents,
-      totalMonthlySvsCents,
-      newQuarterlyAdvanceCents,
-      installment12QuarterlyCents,
-      doubleHitQuarterlyCents,
-      effectiveRateBps,
-      netAfterSvsBeforeTaxCents,
-      kuStatus,
-      kuLimitCents: params.kuLimitCents,
-      kuToleranceCents: params.kuToleranceCents,
-      kuHeadroomCents,
-      kuToleranceHeadroomCents,
-      kuRatio
+      months: toInt(o.months),
+      grossProfitCents: toInt(o.grossProfitCents),
+      minBaseCents: toInt(o.minBaseCents),
+      maxBaseCents: toInt(o.maxBaseCents),
+      remainingHbgCents: toInt(o.remainingHbgCents),
+      finalBaseCents: toInt(o.finalBaseCents),
+      kleingewerbeEligible: Boolean(o.kleingewerbeEligible),
+      kleingewerbeApplied: Boolean(o.kleingewerbeApplied),
+      pvCents: toInt(o.pvCents),
+      kvCents: toInt(o.kvCents),
+      sevoCents: toInt(o.sevoCents),
+      uvCents: toInt(o.uvCents),
+      totalFinalSvsCents: toInt(o.totalFinalSvsCents),
+      provisionalAnnualCents: toInt(o.provisionalAnnualCents),
+      nachzahlungCents: toInt(o.nachzahlungCents),
+      monthlyReserveCents: toInt(o.monthlyReserveCents),
+      totalMonthlySvsCents: toInt(o.totalMonthlySvsCents),
+      newQuarterlyAdvanceCents: toInt(o.newQuarterlyAdvanceCents),
+      installment12QuarterlyCents: toInt(o.installment12QuarterlyCents),
+      doubleHitQuarterlyCents: toInt(o.doubleHitQuarterlyCents),
+      effectiveRateBps: toInt(o.effectiveRateBps),
+      netAfterSvsBeforeTaxCents: toInt(o.netAfterSvsBeforeTaxCents),
+      kuStatus: String(o.kuStatus),
+      kuLimitCents: toInt(o.kuLimitCents),
+      kuToleranceCents: toInt(o.kuToleranceCents),
+      kuHeadroomCents: toInt(o.kuHeadroomCents),
+      kuToleranceHeadroomCents: toInt(o.kuToleranceHeadroomCents),
+      kuRatio: toInt(o.kuRatioBps) / 10000
     };
   }
 
@@ -240,12 +245,7 @@
   }
 
   function escapeCsvCell(value) {
-    const str = String(value ?? '');
-    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
-    if (/[",\r\n]/.test(safe)) {
-      return `"${safe.replaceAll('"', '""')}"`;
-    }
-    return safe;
+    return kit.formatCsvCell({ kind: 'text', value: String(value ?? '') });
   }
 
   function buildCsvReport(state, result, dict, lang = 'de') {
@@ -273,8 +273,10 @@
   const api = {
     LAW_META,
     SVS_PARAMS,
+    KIT_ENGINE_VERSION: kit.ENGINE_VERSION,
     parseIsoUtc,
     isReviewDueExpired,
+    parseLocalizedEuroCents,
     parseEuroCents,
     minQuarterlyCentsForYear,
     defaultState,
@@ -286,7 +288,7 @@
     buildCsvReport
   };
 
-  if (typeof module !== 'undefined' && module.exports) {
+  if (isNode) {
     module.exports = api;
   } else {
     root.AtSvsCalc = api;

@@ -27,6 +27,14 @@
 
 營業損益保留正負。保費基礎另依投保條件套下限，不回寫營業損益。保費後稅前損益等於營業損益減最終保費。保費規則未改，參照 [SVS 2026](https://www.svs.at/cdscontent/load?contentid=10008.765255&version=1768556405)。
 
+## v003 `calculator-kit` 同位取代與驗證真相
+
+- **單一事實來源**：2025 與 2026 SVS 參數統一收斂至 `tools/calculator-kit/descriptor.json` 的半開區間 `ruleSets`（`at-svs-gsvg-2025`／`at-svs-gsvg-2026`），`calc.js` 為薄轉接層；`2027-01-01` 起明確拒算（`notApplicable`），不靜默套用 2026 參數。
+- **年基數 vs 月捨入差異說明**：奧地利 GSVG § 25 年度追補（Nachbemessung）以年度計費基礎四捨五入計算（與官方季最低 €482.43 完全一致：`192,972 / 4 = 48,243` 分）；`docs/LAW-SPEC.md` Case 2/3 以月捨入×12 估計，於 MBG／HBG 端點僅有 €0.01–€0.06/年尾差（Case 1 月 €3,000＝年 €36,000 完全相等）。
+- **非法輸入撤回紀律**：UI 金額欄改採語言感知 `parseLocalizedEuroCents`（允許空白＝€0、`€` 與空白千分位，但拒收負數、錯小數點與超小數位數）；任何欄位無效時，同步將 KPI、徽章、進度條、明細表全部撤回為 `—` 並停用匯出／列印／複製，防呆不印出過期舊值。
+- **跨專案踩坑（已投遞共通提案）**：`webapp-kit/tools/calculator-kit/testing/mutation-test.mjs` 的 `M14` 硬寫死刪除 `r230Probes.inverses`，對於無反推能力的計算器（如本案）會出現 `SURVIVED` 誤報，建議改依 `inferredCapabilities` 動態挑選可移除的探針類。
+- **2027-01-01**：完成 `v003 · Beta` A 軌 `calculator-kit` 同位取代（2,500 組三方對拍零差異、11 獨立 Oracle、15,000 性質不變量、雙向回退演練通過、`verify.mjs` 23/23、`stability-lint --strict` 0/0、`stability-smoke` 8/8、雙端截圖自評 95/100）。
+
 ```knowledge-links
 {"app":"at-svs-epu","domain":"財務／稅務／法規試算","secondary":["社保"],"families":["docs/KNOWLEDGE-CALC-FINANCE.md"],"links":[]}
 ```

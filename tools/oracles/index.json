@@ -1,0 +1,649 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "at-svs-epu",
+  "cases": [
+    {
+      "id": "AT-SVS-2026-MONTHLY-3000-LAW-SPEC-C1",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S1-SVS-2026",
+        "docs/LAW-SPEC.md#case-1"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "36000,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "0,00",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "finalBaseCents": "3600000",
+        "pvCents": "666000",
+        "kvCents": "244800",
+        "sevoCents": "55080",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "981420",
+        "totalMonthlySvsCents": "81785"
+      },
+      "derivation": [
+        "EUR 3,000/mo * 12 = EUR 36,000/yr (within 2026 MBG EUR 6,613.20 .. HBG EUR 97,020.00)",
+        "PV = 36,000 * 18.50% = EUR 6,660.00 (555.00/mo); KV = 36,000 * 6.80% = EUR 2,448.00 (204.00/mo)",
+        "SeVo = 36,000 * 1.53% = EUR 550.80 (45.90/mo); UV = 12 * EUR 12.95 = EUR 155.40",
+        "Annual total = EUR 9,814.20 (981,420 cents); monthly = EUR 817.85 (81,785 cents)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-VIENNA-SAMPLE-48K",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S1-SVS-2026",
+        "S2-WKO-2026",
+        "at-svs-epu/tools/verify.mjs"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "48000,00",
+        "expensesExSvsEur": "6000,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "grossProfitCents": "4200000",
+        "pvCents": "777000",
+        "kvCents": "285600",
+        "sevoCents": "64260",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "1142400",
+        "provisionalAnnualCents": "192972",
+        "nachzahlungCents": "949428",
+        "monthlyReserveCents": "79119",
+        "netAfterSvsBeforeTaxCents": "3057600",
+        "kuStatus": "exempt",
+        "kuHeadroomCents": "700000"
+      },
+      "derivation": [
+        "Profit before SVS = 48,000 - 6,000 = EUR 42,000.00",
+        "PV = 7,770.00; KV = 2,856.00; SeVo = 642.60; UV = 155.40 -> total = EUR 11,424.00",
+        "Provisional paid = 4 * 482.43 = EUR 1,929.72 -> Nachzahlung = EUR 9,494.28; reserve/mo = EUR 791.19",
+        "Profit after SVS = 42,000 - 11,424 = EUR 30,576.00; KU revenue EUR 48,000 <= 55,000 -> exempt (EUR 7,000 left)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-HBG-CAP-97020",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S2-WKO-2026",
+        "docs/LAW-SPEC.md#case-2"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "120000,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "0,00",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "finalBaseCents": "9702000",
+        "pvCents": "1794870",
+        "kvCents": "659736",
+        "sevoCents": "148441",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "2618587",
+        "kuStatus": "taxable"
+      },
+      "derivation": [
+        "EUR 120,000/yr capped at 2026 annual HBG = 12 * 8,085.00 = EUR 97,020.00 (9,702,000 cents)",
+        "Annual GSVG branch rounding HALF_UP: PV = 1,794,870; KV = 659,736; SeVo = round(148,440.6) = 148,441; UV = 15,540",
+        "Total = 1,794,870 + 659,736 + 148,441 + 15,540 = 2,618,587 cents (EUR 26,185.87)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-MBG-FLOOR-6613-20",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S2-WKO-2026",
+        "docs/LAW-SPEC.md#case-3"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "4800,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "finalBaseCents": "661320",
+        "pvCents": "122344",
+        "kvCents": "44970",
+        "sevoCents": "10118",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "192972",
+        "newQuarterlyAdvanceCents": "48243",
+        "nachzahlungCents": "0"
+      },
+      "derivation": [
+        "EUR 4,800/yr floored at 2026 annual MBG = 12 * 551.10 = EUR 6,613.20 (661,320 cents)",
+        "Annual GSVG branch rounding HALF_UP: PV = round(122,344.2) = 122,344; KV = round(44,969.76) = 44,970; SeVo = round(10,118.196) = 10,118; UV = 15,540",
+        "Total = 192,972 cents (EUR 1,929.72); quarterly minimum = 192,972 / 4 = 48,243 cents (EUR 482.43)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-FOUNDER-YR12-FIXED-KV",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S1-SVS-2026",
+        "at-svs-epu/tools/verify.mjs"
+      ],
+      "input": {
+        "phase": "year1_2",
+        "months": "12",
+        "revenueEur": "48000,00",
+        "expensesExSvsEur": "6000,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "pvCents": "777000",
+        "kvCents": "44970",
+        "sevoCents": "64260",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "901770",
+        "nachzahlungCents": "708798"
+      },
+      "derivation": [
+        "Years 1-2 founder protection locks KV at MBG (661,320 * 6.80% = 44,970 cents)",
+        "PV = 777,000; SeVo = 64,260; UV = 15,540 -> total = 901,770 cents; Nachzahlung = 901,770 - 192,972 = 708,798"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-SIGNED-LOSS-P0-001",
+      "kind": "historical-bug",
+      "origin": "historical-regression",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "AT-SVS-EPU-P0-001",
+        "at-svs-epu/tools/verify.mjs"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "10000,00",
+        "expensesExSvsEur": "11000,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "grossProfitCents": "-100000",
+        "finalBaseCents": "661320",
+        "totalFinalSvsCents": "192972",
+        "netAfterSvsBeforeTaxCents": "-292972",
+        "effectiveRateBps": "0"
+      },
+      "derivation": [
+        "AT-SVS-EPU-P0-001: revenue EUR 10,000 - expenses EUR 11,000 = signed loss -EUR 1,000 (-100,000 cents)",
+        "SVS contribution income floored at 0 then raised to MBG EUR 6,613.20 -> total SVS = EUR 1,929.72",
+        "Net after SVS before tax = -1,000.00 - 1,929.72 = -EUR 2,929.72 (-292,972 cents)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-ASVG-DIFFERENZ",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S2-WKO-2026",
+        "at-svs-epu/tools/verify.mjs"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "80000,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "0,00",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "60000,00"
+      },
+      "expected": {
+        "remainingHbgCents": "3702000",
+        "finalBaseCents": "3702000",
+        "pvCents": "684870",
+        "kvCents": "251736",
+        "sevoCents": "56641",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "1008787"
+      },
+      "derivation": [
+        "Remaining HBG = 97,020 - 60,000 = EUR 37,020.00 (3,702,000 cents)",
+        "PV = 684,870; KV = 251,736; SeVo = round(56,640.6) = 56,641; UV = 15,540 -> total = 1,008,787 cents"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-KLEINGEWERBE-EXEMPT",
+      "kind": "boundary",
+      "origin": "historical-regression",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "GSVG-§4-Abs1-Z7",
+        "WKO-Kleingewerbe-2026"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "8000,00",
+        "expensesExSvsEur": "3000,00",
+        "provisionalQuarterlyEur": "0,00",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": true,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "kleingewerbeEligible": true,
+        "kleingewerbeApplied": true,
+        "finalBaseCents": "0",
+        "pvCents": "0",
+        "kvCents": "0",
+        "sevoCents": "0",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "15540"
+      },
+      "derivation": [
+        "Revenue EUR 8,000 <= 55,000 and profit EUR 5,000 <= 6,613.20 -> Kleingewerbe eligible & applied",
+        "PV/KV/SeVo = 0; only flat UV EUR 155.40 (15,540 cents) applies"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-KU-55001-CODEX",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "UStG-§6-Abs1-Z27",
+        "CODEX-REVIEW-2026-12-28"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "55001,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "kuStatus": "tolerance",
+        "pvCents": "1017519",
+        "kvCents": "374007",
+        "sevoCents": "84152",
+        "uvCents": "15540",
+        "totalFinalSvsCents": "1491218",
+        "netAfterSvsBeforeTaxCents": "4008882"
+      },
+      "derivation": [
+        "Revenue EUR 55,001 > 55,000 and <= 60,500 -> tolerance status",
+        "PV = round(1,017,518.5) = 1,017,519; KV = round(374,006.8) = 374,007; SeVo = round(84,151.53) = 84,152; UV = 15,540",
+        "Total SVS = 1,491,218 cents (EUR 14,912.18); net after SVS = 5,500,100 - 1,491,218 = 4,008,882 cents (EUR 40,088.82)"
+      ]
+    },
+    {
+      "id": "AT-SVS-2025-HBG-CAP-90300",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2025",
+      "evaluationDate": "2025-06-15",
+      "sourceRefs": [
+        "SVS-GSVG-2025-HBG-7525-UV-1207"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "12",
+        "revenueEur": "100000,00",
+        "expensesExSvsEur": "0,00",
+        "provisionalQuarterlyEur": "0,00",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "finalBaseCents": "9030000",
+        "pvCents": "1670550",
+        "kvCents": "614040",
+        "sevoCents": "138159",
+        "uvCents": "14484",
+        "totalFinalSvsCents": "2437233"
+      },
+      "derivation": [
+        "2025 ruleSet: annual HBG = 12 * 7,525.00 = EUR 90,300.00 (9,030,000 cents)",
+        "PV = 1,670,550; KV = 614,040; SeVo = 138,159; UV = 12 * 1,207 = 14,484 -> total = 2,437,233 cents"
+      ]
+    },
+    {
+      "id": "AT-SVS-2026-PARTIAL-6M",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "at-svs-gsvg-2026",
+      "evaluationDate": "2026-01-01",
+      "sourceRefs": [
+        "S1-SVS-2026",
+        "S2-WKO-2026"
+      ],
+      "input": {
+        "phase": "year3_plus",
+        "months": "6",
+        "revenueEur": "30000,00",
+        "expensesExSvsEur": "6000,00",
+        "provisionalQuarterlyEur": "482,43",
+        "kuPriorExceeded": false,
+        "kleingewerbeOptIn": false,
+        "asvgAnnualGrossEur": "0,00"
+      },
+      "expected": {
+        "minBaseCents": "330660",
+        "maxBaseCents": "4851000",
+        "finalBaseCents": "2400000",
+        "pvCents": "444000",
+        "kvCents": "163200",
+        "sevoCents": "36720",
+        "uvCents": "7770",
+        "totalFinalSvsCents": "651690",
+        "provisionalAnnualCents": "96486",
+        "nachzahlungCents": "555204",
+        "monthlyReserveCents": "92534"
+      },
+      "derivation": [
+        "6 months insured: profit EUR 24,000 within MBG EUR 3,306.60 .. HBG EUR 48,510.00",
+        "PV = 444,000; KV = 163,200; SeVo = 36,720; UV = 6 * 1,295 = 7,770 -> total = 651,690",
+        "Provisional = 48,243 * 6 / 3 = 96,486 -> Nachzahlung = 555,204; monthly reserve = 555,204 / 6 = 92,534"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "AT-SVS-AMOUNT-001: European EUR decimal comma amounts with 2 minor digits, rejecting negative, dot-decimal & malformed grouping",
+      "digits": 2,
+      "decimal": ",",
+      "group": ".",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "99999999999",
+      "grouped": [
+        "65.000,50",
+        6500050
+      ],
+      "extra": [
+        [
+          "55000,01",
+          5500001
+        ],
+        [
+          "55000.01",
+          null
+        ],
+        [
+          "482,43",
+          48243
+        ],
+        [
+          "-1,00",
+          null
+        ],
+        [
+          "1,234",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "revenueField": {
+        "basis": "AT-SVS-FIELD-REV-001: Invalid revenueEur retracts nachzahlungCents and recovers cleanly",
+        "field": "revenueEur",
+        "outputId": "nachzahlungCents",
+        "evaluationDate": "2026-01-01",
+        "valid": [
+          "48000,00",
+          949428
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1,00",
+            null
+          ],
+          [
+            "12,345",
+            null
+          ],
+          [
+            "12.34",
+            null
+          ],
+          [
+            "12,,5",
+            null
+          ],
+          [
+            "6000,00",
+            0
+          ],
+          [
+            "48000,00",
+            949428
+          ]
+        ]
+      },
+      "monthsField": {
+        "basis": "AT-SVS-FIELD-MONTHS-001: Insured months outside 1..12 retract totalFinalSvsCents",
+        "field": "months",
+        "outputId": "totalFinalSvsCents",
+        "evaluationDate": "2026-01-01",
+        "valid": [
+          "12",
+          1142400
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "13",
+            null
+          ],
+          [
+            "6,5",
+            null
+          ],
+          [
+            "6",
+            1134630
+          ],
+          [
+            "12",
+            1142400
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "kuThresholdBoundary": {
+        "basis": "AT-USTG-S6-55K: Kleinunternehmer €55,000 exact exempt vs €55,000.01 tolerance vs €60,500.01 taxable",
+        "field": "revenueEur",
+        "outputId": "kuStatus",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "revenueEur": "55000,00"
+          },
+          "exempt"
+        ],
+        "at": [
+          {
+            "revenueEur": "55000,01"
+          },
+          "tolerance"
+        ],
+        "after": [
+          {
+            "revenueEur": "60500,01"
+          },
+          "taxable"
+        ]
+      },
+      "kuToleranceCapBoundary": {
+        "basis": "AT-USTG-S6-60500: +10% tolerance upper cap €60,500.00 inclusive",
+        "field": "revenueEur",
+        "outputId": "kuStatus",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "revenueEur": "60499,99"
+          },
+          "tolerance"
+        ],
+        "at": [
+          {
+            "revenueEur": "60500,00"
+          },
+          "tolerance"
+        ],
+        "after": [
+          {
+            "revenueEur": "60500,01"
+          },
+          "taxable"
+        ]
+      },
+      "hbg2026CapBoundary": {
+        "basis": "AT-SVS-2026-HBG-97020: Contribution base capped at annual HBG €97,020.00",
+        "field": "revenueEur",
+        "outputId": "finalBaseCents",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "revenueEur": "97019,99",
+            "expensesExSvsEur": "0,00"
+          },
+          9701999
+        ],
+        "at": [
+          {
+            "revenueEur": "97020,00",
+            "expensesExSvsEur": "0,00"
+          },
+          9702000
+        ],
+        "after": [
+          {
+            "revenueEur": "97020,01",
+            "expensesExSvsEur": "0,00"
+          },
+          9702000
+        ]
+      },
+      "ruleSetYearBoundary": {
+        "basis": "AT-SVS-RULESET-2025-2026-2027: Half-open ruleSets switch HBG cleanly and reject out-of-window 2027-01-01",
+        "field": "evaluationDate",
+        "outputId": "finalBaseCents",
+        "before": [
+          {
+            "evaluationDate": "2025-12-31",
+            "revenueEur": "100000,00",
+            "expensesExSvsEur": "0,00"
+          },
+          9030000
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-01-01",
+            "revenueEur": "100000,00",
+            "expensesExSvsEur": "0,00"
+          },
+          9702000
+        ],
+        "after": [
+          {
+            "evaluationDate": "2027-01-01",
+            "revenueEur": "100000,00",
+            "expensesExSvsEur": "0,00"
+          },
+          null
+        ]
+      },
+      "kleingewerbeProfitBoundary": {
+        "basis": "AT-GSVG-S4-6613-20: Kleingewerbe exemption profit cap €6,613.20 inclusive",
+        "field": "expensesExSvsEur",
+        "outputId": "kleingewerbeApplied",
+        "evaluationDate": "2026-01-01",
+        "before": [
+          {
+            "kleingewerbeOptIn": true,
+            "revenueEur": "10000,00",
+            "expensesExSvsEur": "3386,79"
+          },
+          false
+        ],
+        "at": [
+          {
+            "kleingewerbeOptIn": true,
+            "revenueEur": "10000,00",
+            "expensesExSvsEur": "3386,80"
+          },
+          true
+        ],
+        "after": [
+          {
+            "kleingewerbeOptIn": true,
+            "revenueEur": "10000,00",
+            "expensesExSvsEur": "3386,81"
+          },
+          true
+        ]
+      }
+    }
+  }
+}
